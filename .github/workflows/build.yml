@@ -3,29 +3,37 @@ on:
   push:
   workflow_dispatch:
 jobs:
-  rust:
+  build:
     runs-on: ubuntu-latest
-    if: hashFiles('Cargo.toml') != ''
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - run: cargo test --release
-      - run: cargo build --release
-      - uses: actions/upload-artifact@v4
+      - name: Rust build
+        if: hashFiles('Cargo.toml') != ''
+        uses: dtolnay/rust-toolchain@stable
+      - name: Rust test and build
+        if: hashFiles('Cargo.toml') != ''
+        run: |
+          cargo test --release
+          cargo build --release
+      - name: Upload Rust binary
+        if: hashFiles('Cargo.toml') != ''
+        uses: actions/upload-artifact@v4
         with:
           name: rust-binary
           path: target/release/
           retention-days: 7
-  bun:
-    runs-on: ubuntu-latest
-    if: hashFiles('package.json') != ''
-    steps:
-      - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
-      - run: bun install
-      - run: bun test || true
-      - run: bun build ./src/index.ts --compile --outfile app || bun build ./index.ts --compile --outfile app || true
-      - uses: actions/upload-artifact@v4
+      - name: Bun setup
+        if: hashFiles('package.json') != ''
+        uses: oven-sh/setup-bun@v2
+      - name: Bun build
+        if: hashFiles('package.json') != ''
+        run: |
+          bun install
+          bun test || true
+          bun build ./src/index.ts --compile --outfile app || bun build ./index.ts --compile --outfile app || true
+      - name: Upload Bun binary
+        if: hashFiles('package.json') != ''
+        uses: actions/upload-artifact@v4
         with:
           name: bun-binary
           path: app
