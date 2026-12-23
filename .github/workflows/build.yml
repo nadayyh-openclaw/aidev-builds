@@ -76,6 +76,9 @@ jobs:
               mkdir -p "site/$name" && cp -r "$d"* "site/$name/"
             fi
           done
+          echo '<!doctype html><meta charset="utf-8"><title>aidev-builds</title><h1>aidev-builds</h1><ul>' > site/index.html
+          for d in site/*/; do [ -d "$d" ] && echo "<li><a href=\"$(basename $d)/\">$(basename $d)</a></li>" >> site/index.html; done
+          echo '</ul>' >> site/index.html
           ls -R site || true
       - uses: actions/upload-pages-artifact@v3
         with:
