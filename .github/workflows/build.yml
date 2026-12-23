@@ -51,3 +51,34 @@ jobs:
             ${{ matrix.project }}/app
           retention-days: 7
           if-no-files-found: ignore
+  pages:
+    needs: build
+    if: always() && needs.build.result != 'cancelled'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - name: Build static sites
+        run: |
+          mkdir -p site
+          for d in projects/*/; do
+            name=$(basename "$d")
+            if [ -f "$d/package.json" ]; then
+              (cd "$d" && bun install && bun run build) || true
+              if [ -d "$d/dist" ]; then cp -r "$d/dist" "site/$name"; fi
+            elif [ -f "$d/index.html" ]; then
+              mkdir -p "site/$name" && cp -r "$d"* "site/$name/"
+            fi
+          done
+          ls -R site || true
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4
