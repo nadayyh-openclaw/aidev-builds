@@ -150,7 +150,7 @@ mod tests {
 
     #[test]
     fn malformed_requests_return_errors() {
-        let manager = &mut SessionManager::default();
+        let mut manager = SessionManager::default();
         for (line, expected) in [
             ("", "empty command"),
             ("not json", "invalid json"),

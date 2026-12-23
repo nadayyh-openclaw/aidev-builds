@@ -42,7 +42,7 @@ pub fn serve(
     loop {
         let (stream, _) = match listener.accept() {
             Ok(accepted) => accepted,
-            Err(err) if shutdown.load(Ordering::SeqCst) => return Ok(()),
+            Err(_) if shutdown.load(Ordering::SeqCst) => return Ok(()),
             Err(err) => return Err(err),
         };
         if shutdown.load(Ordering::SeqCst) {
