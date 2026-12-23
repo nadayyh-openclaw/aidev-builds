@@ -3,38 +3,51 @@ on:
   push:
   workflow_dispatch:
 jobs:
-  build:
+  discover:
     runs-on: ubuntu-latest
+    outputs:
+      projects: ${{ steps.list.outputs.projects }}
     steps:
       - uses: actions/checkout@v4
-      - name: Rust build
-        if: hashFiles('Cargo.toml') != ''
+      - id: list
+        run: |
+          projects=$(find projects -maxdepth 2 \( -name Cargo.toml -o -name package.json \) 2>/dev/null | xargs -r -n1 dirname | sort -u | jq -R . | jq -sc .)
+          echo "projects=${projects:-[]}" >> "$GITHUB_OUTPUT"
+  build:
+    needs: discover
+    if: needs.discover.outputs.projects != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        project: ${{ fromJson(needs.discover.outputs.projects) }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust toolchain
+        if: hashFiles(format('{0}/Cargo.toml', matrix.project)) != ''
         uses: dtolnay/rust-toolchain@stable
-      - name: Rust test and build
-        if: hashFiles('Cargo.toml') != ''
+      - name: Rust build
+        if: hashFiles(format('{0}/Cargo.toml', matrix.project)) != ''
+        working-directory: ${{ matrix.project }}
         run: |
           cargo test --release
           cargo build --release
-      - name: Upload Rust binary
-        if: hashFiles('Cargo.toml') != ''
-        uses: actions/upload-artifact@v4
-        with:
-          name: rust-binary
-          path: target/release/
-          retention-days: 7
       - name: Bun setup
-        if: hashFiles('package.json') != ''
+        if: hashFiles(format('{0}/package.json', matrix.project)) != ''
         uses: oven-sh/setup-bun@v2
       - name: Bun build
-        if: hashFiles('package.json') != ''
+        if: hashFiles(format('{0}/package.json', matrix.project)) != ''
+        working-directory: ${{ matrix.project }}
         run: |
           bun install
           bun test || true
           bun build ./src/index.ts --compile --outfile app || bun build ./index.ts --compile --outfile app || true
-      - name: Upload Bun binary
-        if: hashFiles('package.json') != ''
+      - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: bun-binary
-          path: app
+          name: ${{ matrix.project }}-binary
+          path: |
+            ${{ matrix.project }}/target/release/
+            ${{ matrix.project }}/app
           retention-days: 7
+          if-no-files-found: ignore
