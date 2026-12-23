@@ -92,3 +92,4 @@ jcode에서 가져온 아이디어는 "프로세스 하나가 여러 에이전�
 - `protocol.rs` (5개): 각 명령의 응답과 잘못된 요청 처리
 - `daemon.rs` (3개): 소켓을 통한 명령 처리, 연결 간 상태 공유, 기존 소켓 처리
 - `memory.rs` (1개, Linux만): RSS 읽기
+build verified
